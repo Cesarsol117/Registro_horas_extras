@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Registro, SalarioMensual, PrecioManual, Recargo
+from .models import Registro, SalarioMensual, PrecioManual, Recargo, Colaborador
 
 
 @admin.register(Registro)
@@ -33,3 +33,8 @@ class RecargoAdmin(admin.ModelAdmin):
     def porcentaje_pct(self, obj):
         return f"{float(obj.porcentaje) * 100:.2f}%"
     porcentaje_pct.short_description = 'Porcentaje'
+
+
+@admin.register(Colaborador)
+class ColaboradorAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'cedula', 'codigo_meta4', 'compania')

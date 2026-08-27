@@ -2,14 +2,19 @@
 {% load horas_extras %}
 
 {% block content %}
-<form class="month-select" method="get">
-  <label>Mes:</label>
-  <select name="mes" onchange="this.form.submit()">
-    {% for k, label in meses %}
-      <option value="{{ k }}" {% if k == mes_sel %}selected{% endif %}>{{ label }}</option>
-    {% endfor %}
-  </select>
-</form>
+<div class="month-select" style="justify-content: space-between;">
+  <form method="get" style="display: flex; align-items: center; gap: 10px; margin: 0;">
+    <label>Mes:</label>
+    <select name="mes" onchange="this.form.submit()">
+      {% for k, label in meses %}
+        <option value="{{ k }}" {% if k == mes_sel %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  <a class="btn-primary" href="{% url 'horas:exportar_excel' %}?mes={{ mes_sel }}">
+    📥 Exportar Excel
+  </a>
+</div>
 
 <div class="metrics">
   <div class="metric">

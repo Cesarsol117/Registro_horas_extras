@@ -167,3 +167,52 @@ class PrecioManual(models.Model):
 
     def __str__(self):
         return f"{self.mes} - {self.tipo}: {self.valor}"
+
+
+class Colaborador(models.Model):
+    """Datos personales fijos que se imprimen en cada fila de la plantilla
+    de Excel (identificacion del colaborador ante la empresa).
+
+    Se usa como singleton: siempre se guarda uno solo (Cesar). Si se
+    necesitara reportar de otras personas, se podria ampliar mas adelante.
+    """
+    codigo_meta4 = models.CharField(
+        max_length=20, blank=True,
+        help_text="Codigo interno del colaborador en Meta 4 (ej: M14566).",
+    )
+    cedula = models.CharField(
+        max_length=20, blank=True,
+        help_text="Cedula de ciudadania (solo numeros, sin puntos).",
+    )
+    nombre = models.CharField(max_length=100, blank=True)
+    compania = models.CharField(
+        max_length=100, blank=True,
+        help_text="Nombre de la empresa (ej: LABORATORIOS BUSSIE).",
+    )
+
+    class Meta:
+        verbose_name = "Colaborador"
+        verbose_name_plural = "Colaborador"
+
+    def __str__(self):
+        return f"{self.nombre or 'Sin nombre'} ({self.codigo_meta4 or 's/codigo'})"
+
+    @classmethod
+    def get_default(cls):
+        """Devuelve el colaborador principal.
+
+        Prioridad:
+        1) El primer colaborador con nombre lleno (los que el usuario configuro).
+        2) Si no hay ninguno con nombre, el primero que exista.
+        3) Si no hay ninguno, crea uno vacio.
+
+        Asi funciona aunque haya varios registros (limpieza pendiente en admin)
+        y no depende de un pk especifico.
+        """
+        obj = cls.objects.exclude(nombre='').order_by('pk').first()
+        if obj:
+            return obj
+        obj = cls.objects.order_by('pk').first()
+        if obj:
+            return obj
+        return cls.objects.create()

@@ -1,16 +1,19 @@
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, date
+from urllib.parse import quote
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib import messages
+from django.http import HttpResponse
 from django.views.decorators.http import require_POST
 
 from .models import (
-    Registro, SalarioMensual, PrecioManual, Recargo,
+    Registro, SalarioMensual, PrecioManual, Recargo, Colaborador,
     TIPOS_HORA, RECARGOS_DEFAULT, RECARGOS_PUROS, calcular_valor_hora,
 )
 from .forms import RegistroForm
+from .exports.generar_reporte import generar as generar_reporte_xlsx
 
 MESES_ES = [
     'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -282,6 +285,55 @@ def guardar_precios_manuales(request):
     messages.success(request, 'Precios manuales guardados')
     return redirect(f"{reverse('horas:precios')}?mes={mes}")
 
+
+# --------------------- EXPORTAR EXCEL ---------------------
+
+def exportar_excel(request):
+    """Genera el reporte del mes en la plantilla xlsx de Bussie y lo
+    devuelve como descarga."""
+    meses = meses_disponibles()
+    mes_sel = request.GET.get('mes') or meses[0]
+
+    colaborador = Colaborador.get_default()
+    # Bloquear la exportacion si faltan datos personales — la plantilla los
+    # necesita en cada fila. Un archivo con esas columnas vacias no sirve.
+    campos_faltantes = [n for n in ('nombre', 'cedula', 'codigo_meta4', 'compania')
+                        if not getattr(colaborador, n)]
+    if campos_faltantes:
+        messages.error(
+            request,
+            'Configura tus datos personales primero en /admin/horas/colaborador/ '
+            f'(faltan: {", ".join(campos_faltantes)}).'
+        )
+        return redirect(f"{reverse('horas:resumen')}?mes={mes_sel}")
+
+    registros = list(
+        Registro.objects.filter(fecha__startswith=mes_sel).order_by('fecha', 'inicio')
+    )
+
+    if not registros:
+        messages.warning(request, f'No hay registros para {mes_label(mes_sel)}')
+        return redirect(f"{reverse('horas:resumen')}?mes={mes_sel}")
+
+    try:
+        contenido, nombre_archivo = generar_reporte_xlsx(colaborador, registros, mes_sel)
+    except FileNotFoundError:
+        messages.error(request, 'No se encontro la plantilla xlsx. Revisa horas/exports/plantilla.xlsx')
+        return redirect(f"{reverse('horas:resumen')}?mes={mes_sel}")
+
+    response = HttpResponse(
+        contenido,
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
+    # RFC 5987: filename* soporta caracteres no-ASCII correctamente
+    response['Content-Disposition'] = (
+        f"attachment; filename=\"reporte.xlsx\"; "
+        f"filename*=UTF-8''{quote(nombre_archivo)}"
+    )
+    return response
+
+
+# --------------------- RECARGO (edicion) ---------------------
 
 @require_POST
 def guardar_recargo(request):

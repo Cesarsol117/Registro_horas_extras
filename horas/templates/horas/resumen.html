@@ -1,0 +1,51 @@
+{% extends 'horas/base.html' %}
+{% load horas_extras %}
+
+{% block content %}
+<form class="month-select" method="get">
+  <label>Mes:</label>
+  <select name="mes" onchange="this.form.submit()">
+    {% for k, label in meses %}
+      <option value="{{ k }}" {% if k == mes_sel %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+</form>
+
+<div class="metrics">
+  <div class="metric">
+    <div class="label">Total horas extra</div>
+    <div class="value">{{ total_horas|horas2 }}</div>
+  </div>
+  <div class="metric">
+    <div class="label">Registros</div>
+    <div class="value">{{ num_registros }}</div>
+  </div>
+  <div class="metric">
+    <div class="label">Valor generado</div>
+    <div class="value money">{{ total_dinero|cop }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Horas por tipo — {{ mes_sel_label }}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Tipo</th><th>Horas</th><th>Valor hora</th><th>Total</th></tr>
+      </thead>
+      <tbody>
+        {% for f in tabla %}
+          <tr>
+            <td><span class="badge {{ f.badge }}">{{ f.label_corto }}</span></td>
+            <td>{{ f.horas|horas2 }}</td>
+            <td>{{ f.valor_hora|cop }}</td>
+            <td>{{ f.total|cop }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="empty">No hay horas registradas este mes.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

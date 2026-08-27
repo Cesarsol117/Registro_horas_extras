@@ -1,0 +1,31 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Registro de horas extras{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'horas/style.css' %}">
+</head>
+<body>
+<div class="wrap">
+  <h1>Registro de horas extras</h1>
+  <p class="sub">Cesar &middot; control de horas extras, recargos y valor mensual</p>
+
+  <div class="tabs">
+    <a class="tab {% if active_tab == 'registro' %}active{% endif %}" href="{% url 'horas:registro' %}">Registro</a>
+    <a class="tab {% if active_tab == 'resumen' %}active{% endif %}" href="{% url 'horas:resumen' %}">Resumen mensual</a>
+    <a class="tab {% if active_tab == 'precios' %}active{% endif %}" href="{% url 'horas:precios' %}">Precios y salario</a>
+  </div>
+
+  {% if messages %}
+    <div class="messages">
+      {% for m in messages %}
+        <div class="msg msg-{{ m.tags|default:'info' }}">{{ m }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</div>
+</body>
+</html>

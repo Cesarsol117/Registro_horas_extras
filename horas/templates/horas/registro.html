@@ -1,0 +1,87 @@
+{% extends 'horas/base.html' %}
+{% load horas_extras %}
+
+{% block content %}
+<div class="card">
+  <h2>{% if editing %}Editar registro{% else %}Nuevo registro{% endif %}</h2>
+  <form method="post"
+        action="{% if editing %}{% url 'horas:registro_editar' editing.pk %}{% else %}{% url 'horas:registro_crear' %}{% endif %}">
+    {% csrf_token %}
+    <div class="grid3">
+      <div>
+        <label for="{{ form.fecha.id_for_label }}">Fecha</label>
+        {{ form.fecha }}
+        {{ form.fecha.errors }}
+      </div>
+      <div>
+        <label for="{{ form.inicio.id_for_label }}">Hora inicio</label>
+        {{ form.inicio }}
+        {{ form.inicio.errors }}
+      </div>
+      <div>
+        <label for="{{ form.fin.id_for_label }}">Hora fin</label>
+        {{ form.fin }}
+        {{ form.fin.errors }}
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label for="{{ form.tipo.id_for_label }}">Tipo</label>
+        {{ form.tipo }}
+        {{ form.tipo.errors }}
+      </div>
+      <div>
+        <label for="{{ form.observacion.id_for_label }}">Observación</label>
+        {{ form.observacion }}
+        {{ form.observacion.errors }}
+      </div>
+    </div>
+    <div class="actions-row">
+      {% if editing %}
+        <a class="btn-secondary" href="{% url 'horas:registro' %}">Cancelar edición</a>
+      {% endif %}
+      <button type="submit" class="primary">
+        {% if editing %}Actualizar registro{% else %}Guardar registro{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Historial</h2>
+  {% if filas %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th><th>Inicio</th><th>Fin</th><th>Horas</th>
+            <th>Tipo</th><th>Observación</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fila in filas %}
+            <tr>
+              <td>{{ fila.obj.fecha|date:"Y-m-d" }}</td>
+              <td>{{ fila.obj.inicio|time:"H:i" }}</td>
+              <td>{{ fila.obj.fin|time:"H:i" }}</td>
+              <td>{{ fila.obj.horas|horas2 }}</td>
+              <td><span class="badge {{ fila.badge }}">{{ fila.label_corto }}</span></td>
+              <td>{{ fila.obj.observacion }}</td>
+              <td style="white-space:nowrap;">
+                <a class="del-btn" href="{% url 'horas:registro_editar' fila.obj.pk %}">Editar</a>
+                <form class="inline-form" method="post" action="{% url 'horas:registro_borrar' fila.obj.pk %}"
+                      onsubmit="return confirm('¿Eliminar este registro?');">
+                  {% csrf_token %}
+                  <button type="submit" class="del-btn">Eliminar</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">Aún no hay registros. Agrega el primero arriba.</div>
+  {% endif %}
+</div>
+{% endblock %}

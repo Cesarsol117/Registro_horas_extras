@@ -1,0 +1,126 @@
+{% extends 'horas/base.html' %}
+{% load horas_extras %}
+
+{% block content %}
+<form class="month-select" method="get">
+  <label>Mes a configurar:</label>
+  <select name="mes" onchange="this.form.submit()">
+    {% for k, label in meses %}
+      <option value="{{ k }}" {% if k == mes_sel %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+</form>
+
+<div class="card">
+  <h2>Salario base</h2>
+  <div class="info-box">
+    El valor de la hora ordinaria se calcula como Salario / 240. Los recargos legales se aplican automáticamente sobre ese valor.
+    Los porcentajes son <strong>editables por si cambia la ley</strong> — se guardan con la fecha desde la que aplican.
+    También puedes forzar un valor manual por tipo si algún mes necesitas un precio distinto.
+  </div>
+  <form method="post" action="{% url 'horas:guardar_salario' %}">
+    {% csrf_token %}
+    <input type="hidden" name="mes" value="{{ mes_sel }}">
+    <div class="grid2">
+      <div>
+        <label>Mes</label>
+        <input type="text" value="{{ mes_sel_label }}" disabled>
+      </div>
+      <div>
+        <label>Salario mensual (COP)</label>
+        <input type="number" name="salario" step="0.01" min="0" value="{{ salario_str }}" placeholder="Ej: 2500000">
+      </div>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="primary">Guardar salario del mes</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Recargos y precios por hora</h2>
+  <form method="post" action="{% url 'horas:guardar_precios' %}">
+    {% csrf_token %}
+    <input type="hidden" name="mes" value="{{ mes_sel }}">
+    <div class="table-wrap">
+      <table class="price-table">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Recargo actual</th>
+            <th>Valor automático</th>
+            <th>Valor manual (opcional)</th>
+            <th>Editar %</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in filas %}
+            <tr>
+              <td><span class="badge {{ f.badge }}">{{ f.label_corto }}</span></td>
+              <td>{{ f.porcentaje|floatformat:2 }}%</td>
+              <td>{{ f.valor_auto|cop }}</td>
+              <td>
+                <input class="price-input" type="number" step="0.01" min="0"
+                       name="manual_{{ f.tipo }}"
+                       value="{{ f.valor_manual }}" placeholder="auto">
+              </td>
+              <td>
+                <button type="button" class="del-btn"
+                        data-tipo="{{ f.tipo }}"
+                        data-pct="{{ f.porcentaje_str }}"
+                        onclick="mostrarRecargo(this.dataset.tipo, this.dataset.pct)">
+                  Cambiar %
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="primary">Guardar precios manuales</button>
+    </div>
+  </form>
+</div>
+
+<!-- Formulario para actualizar porcentaje de recargo (oculto, se muestra al click) -->
+<div class="card" id="recargo-card" style="display:none;">
+  <h2>Actualizar porcentaje de recargo</h2>
+  <form method="post" action="{% url 'horas:guardar_recargo' %}">
+    {% csrf_token %}
+    <input type="hidden" name="mes" value="{{ mes_sel }}">
+    <input type="hidden" name="tipo" id="recargo-tipo">
+    <div class="grid3">
+      <div>
+        <label>Tipo</label>
+        <input type="text" id="recargo-tipo-label" disabled>
+      </div>
+      <div>
+        <label>Nuevo porcentaje (%)</label>
+        <input type="number" step="0.01" min="0" name="porcentaje" id="recargo-pct" placeholder="Ej: 25">
+      </div>
+      <div>
+        <label>Vigente desde</label>
+        <input type="date" name="vigente_desde" id="recargo-fecha">
+      </div>
+    </div>
+    <div class="actions-row">
+      <button type="button" class="btn-secondary" onclick="document.getElementById('recargo-card').style.display='none';">Cancelar</button>
+      <button type="submit" class="primary">Guardar recargo</button>
+    </div>
+  </form>
+</div>
+
+<script>
+function mostrarRecargo(tipo, pctActual) {
+  document.getElementById('recargo-card').style.display = 'block';
+  document.getElementById('recargo-tipo').value = tipo;
+  document.getElementById('recargo-tipo-label').value = tipo;
+  document.getElementById('recargo-pct').value = pctActual;
+  // fecha por defecto: primer dia del mes seleccionado
+  var mes = "{{ mes_sel }}";
+  document.getElementById('recargo-fecha').value = mes + '-01';
+  document.getElementById('recargo-card').scrollIntoView({behavior: 'smooth'});
+}
+</script>
+{% endblock %}
